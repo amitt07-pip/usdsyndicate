@@ -64,7 +64,7 @@ def parse_form(text: Optional[str]) -> tuple[Optional[DealForm], list[str]]:
     buyer = _USERNAME_RE.search(values.get("buyer", ""))
     amount = parse_number(values.get("amount", ""))
     method = values.get("method", "").strip()
-    fee_by = values.get("fee_by", "").strip().lower()
+    fee_by_m = re.match(r"(buyer|seller)\b", values.get("fee_by", "").strip(), re.IGNORECASE)
     if not seller:
         problems.append("Seller (@username)")
     if not buyer:
@@ -78,7 +78,7 @@ def parse_form(text: Optional[str]) -> tuple[Optional[DealForm], list[str]]:
         buyer=buyer.group(1),
         amount=amount,
         method=method,
-        fee_by=fee_by.capitalize() if fee_by in ("buyer", "seller") else "",
+        fee_by=fee_by_m.group(1).capitalize() if fee_by_m else "",
         terms=values.get("terms", ""),
     ), []
 
