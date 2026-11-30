@@ -100,7 +100,7 @@ def render_deal_card(
     seller: userbot.UserInfo, buyer: userbot.UserInfo, amount: Decimal, fee: Decimal, form_amount: Decimal,
 ) -> str:
     text = (
-        f"{E_TITLE} <b>Escrow Deal [strawHats]</b>\n\n"
+        f"{E_TITLE} <b>Escrow Deal [UsdtSyndicatee]</b>\n\n"
         f"{E_ID} <b>Deal ID</b> - <code>{deal_id}</code>\n"
         f"{E_ESCROWER} <b>Escrower</b> - {profile_link(escrower_id, escrower_name)}\n"
         f"{E_PARTY} <b>Seller</b> - {profile_link(seller.id, seller.first_name)} [<code>{seller.id}</code>]\n"
@@ -512,7 +512,7 @@ async def chat_member_update(update: Update, context: ContextTypes.DEFAULT_TYPE)
     if now:
         text = (
             f"~ {user_tag(user)} (<code>{user.id}</code>) has been added by "
-            f"{user_tag(actor)} (<code>{actor.id}</code>) in the <b>strawHats</b> Group ‼️"
+            f"{user_tag(actor)} (<code>{actor.id}</code>) in the <b>UsdtSyndicatee</b> Group ‼️"
         )
         try:
             sent = await context.bot.send_message(
@@ -847,7 +847,7 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await panel_cmd(update, context)
         return
     await update.effective_message.reply_text(
-        "👋 <b>Welcome to strawHats Escrow</b>\n\nUse /panel to open your escrow dashboard.",
+        "👋 <b>Welcome to UsdtSyndicatee Escrow</b>\n\nUse /panel to open your escrow dashboard.",
         parse_mode=ParseMode.HTML,
     )
 
