@@ -25,7 +25,7 @@ DEAL_ID_PREFIX = "SH"
 DEAL_ID_START = int(os.getenv("DEAL_ID_START", "") or 65303)
 DB_PATH = BASE_DIR / os.getenv("DB_FILE", "escrow.db")
 
-BIO_TAG = "@exanic"
+BIO_TAG = "@usdtsyndicatee"
 # Per escrow group (in ESCROW_GROUP_IDS order): fee per person when both bios have BIO_TAG,
 # up to the amount cap; above it a % per person; without both tags a flat % of the deal.
 FEE_RULES = [
