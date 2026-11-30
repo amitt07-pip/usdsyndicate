@@ -26,12 +26,12 @@ DEAL_ID_START = int(os.getenv("DEAL_ID_START", "") or 78820)
 DB_PATH = BASE_DIR / os.getenv("DB_FILE", "escrow.db")
 
 BIO_TAG = "@usdtsyndicatee"
-# Per escrow group (in ESCROW_GROUP_IDS order): no fee when both bios have BIO_TAG; otherwise
+# Per escrow group (in ESCROW_GROUP_IDS order; extra groups reuse the last rule): no fee when both bios have BIO_TAG; otherwise
 # a fee per person up to the amount cap, and a flat total fee above it.
 FEE_RULES = [
     {"per_person": Decimal("0.30"), "cap": Decimal("1500"), "over_cap_total": Decimal("0.30")},
 ]
-GROUP_FEE_RULES = dict(zip(ESCROW_GROUP_LIST, FEE_RULES))
+GROUP_FEE_RULES = {g: FEE_RULES[min(i, len(FEE_RULES) - 1)] for i, g in enumerate(ESCROW_GROUP_LIST)}
 
 API_ID = int(os.getenv("API_ID", "0") or 0)
 API_HASH = os.getenv("API_HASH", "")
