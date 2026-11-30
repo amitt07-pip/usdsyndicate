@@ -71,10 +71,6 @@ def parse_form(text: Optional[str]) -> tuple[Optional[DealForm], list[str]]:
         problems.append("Buyer (@username)")
     if not amount:
         problems.append("Amount in $")
-    if not method:
-        problems.append("Payment Method")
-    if fee_by not in ("buyer", "seller"):
-        problems.append("Fee By (Buyer or Seller)")
     if problems:
         return None, problems
     return DealForm(
@@ -82,7 +78,7 @@ def parse_form(text: Optional[str]) -> tuple[Optional[DealForm], list[str]]:
         buyer=buyer.group(1),
         amount=amount,
         method=method,
-        fee_by=fee_by.capitalize(),
+        fee_by=fee_by.capitalize() if fee_by in ("buyer", "seller") else "",
         terms=values.get("terms", ""),
     ), []
 

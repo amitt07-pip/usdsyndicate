@@ -25,8 +25,8 @@ The bot ignores every group except `CHAT_GROUP_ID` (default -1005786030703) and 
 Seller - @seller
 Buyer - @buyer
 Amount in $ - 100
-[MUST]Payment Method - upi
-[MUST]Fee By - buyer
+Payment Method - upi   (optional)
+Fee By - buyer   (optional)
 Terms - optional
 ```
 
