@@ -1,16 +1,16 @@
-# exanic1
+# usdsyndicate
 
 Telegram escrow bot (python-telegram-bot + Telethon userbot, SQLite).
 
 ## Setup
 
 ```
-cd /root/exanic1
+cd /root/usdsyndicate
 pip install -r requirements.txt
 cp .env.example .env   # fill BOT_TOKEN, ADMIN_IDS, API_ID, API_HASH
 python3 login_userbot.py   # one-time userbot login (phone + code)
-cp exanic.service /etc/systemd/system/
-systemctl daemon-reload && systemctl enable --now exanic
+cp usdtsyndicate.service /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now usdtsyndicate
 ```
 
 ## Groups

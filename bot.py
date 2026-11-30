@@ -22,7 +22,7 @@ from form import fmt_amount, parse_form, parse_number, parse_stats
 
 logging.basicConfig(format="%(asctime)s %(name)s %(levelname)s %(message)s", level=logging.INFO)
 logging.getLogger("httpx").setLevel(logging.WARNING)
-log = logging.getLogger("exanic")
+log = logging.getLogger("usdtsyndicate")
 
 
 def emoji(emoji_id: str, fallback: str) -> str:
@@ -156,7 +156,7 @@ async def deal_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
 
 
 def render_completed(deal) -> str:
-    vouch = f"Vouch @Exanic for ${fmt_amount(Decimal(deal['amount']))} deal, safely escrowed."
+    vouch = f"Vouch @UsdtSyndicatee for ${fmt_amount(Decimal(deal['amount']))} deal, safely escrowed."
     return (
         f"{E_CLOSED} <b>Deal</b> <code>{deal['deal_id']}</code> <b>has been closed!</b>\n"
         f"~ {profile_link(deal['buyer_id'], deal['buyer_name'])} and "
