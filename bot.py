@@ -86,12 +86,12 @@ def has_bio_tag(bio: str) -> bool:
 
 def deal_fee(chat_id: int, amount: Decimal, seller: userbot.UserInfo, buyer: userbot.UserInfo) -> Decimal:
     rule = GROUP_FEE_RULES[chat_id]
-    if not (has_bio_tag(seller.bio) and has_bio_tag(buyer.bio)):
-        fee = amount * rule["pct_no_tag"]
+    if has_bio_tag(seller.bio) and has_bio_tag(buyer.bio):
+        fee = Decimal("0")
     elif amount <= rule["cap"]:
         fee = rule["per_person"] * 2
     else:
-        fee = amount * rule["pct_per_person"] * 2
+        fee = rule["over_cap_total"]
     return fee.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 

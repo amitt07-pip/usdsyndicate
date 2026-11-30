@@ -30,12 +30,12 @@ Amount in $ - 100
 Terms - optional
 ```
 
-Fees (on the received amount; group 1 = the escrow group, the group 2 rule only applies if a second `ESCROW_GROUP_IDS` entry is added):
+Fees (on the received amount):
 
 | | Both bios have `@usdtsyndicatee` | Otherwise |
 |---|---|---|
-| Group 1 | $0.50 per person ($1.00 total) up to $1,500; above that 0.05% per person | 0.5% total |
-| Group 2 | $1.00 per person ($2.00 total) up to $2,000; above that 0.1% per person | 1% total |
+| Up to $1,500 | $0 | $0.30 per person ($0.60 total) |
+| Above $1,500 | $0 | $0.30 total |
 
 The deal card has **✅ Close** (release to buyer) and **🛑 Cancel** (refund to seller) buttons, Close can only be tapped by the seller and Cancel only by the buyer; each deal can be closed once.
 
