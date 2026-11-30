@@ -15,7 +15,7 @@ systemctl daemon-reload && systemctl enable --now usdtsyndicate
 
 ## Groups
 
-The bot ignores every group except `CHAT_GROUP_ID` (default -1004482395935) and `ESCROW_GROUP_IDS`. Deal commands (`/add`, `/close`) only work in `ESCROW_GROUP_IDS`, never in the chat group.
+The bot ignores every group except `CHAT_GROUP_ID` (default -1005786030703) and `ESCROW_GROUP_IDS`. Deal commands (`/add`, `/close`) only work in `ESCROW_GROUP_IDS`, never in the chat group.
 
 ## Commands (escrowers in ADMIN_IDS)
 
