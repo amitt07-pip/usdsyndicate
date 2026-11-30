@@ -6,9 +6,8 @@ from config import DB_PATH, DEAL_ID_PREFIX, DEAL_ID_START
 
 _conn = sqlite3.connect(DB_PATH, check_same_thread=False)
 _conn.row_factory = sqlite3.Row
-_conn.executescript(
-    """
-    CREATE TABLE IF NOT EXISTS deals (
+_DEALS_SQL = """
+CREATE TABLE IF NOT EXISTS deals (
         num INTEGER PRIMARY KEY,
         deal_id TEXT UNIQUE NOT NULL,
         chat_id INTEGER NOT NULL,
@@ -35,9 +34,11 @@ _conn.executescript(
         confirm_msg_id INTEGER,
         result TEXT,
         closed_by INTEGER,
-        closed_at INTEGER,
-        UNIQUE (chat_id, form_msg_id)
+        closed_at INTEGER
     );
+"""
+_conn.executescript(
+    _DEALS_SQL + """
     CREATE TABLE IF NOT EXISTS tracked_addresses (
         address TEXT PRIMARY KEY,
         count INTEGER NOT NULL,
@@ -89,6 +90,13 @@ for _col, _type in (
 ):
     if _col not in _deal_cols:
         _conn.execute(f"ALTER TABLE deals ADD COLUMN {_col} {_type}")
+_deals_sql = _conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'deals'").fetchone()[0]
+if "UNIQUE (chat_id, form_msg_id)" in _deals_sql:
+    _cols = ", ".join(r["name"] for r in _conn.execute("PRAGMA table_info(deals)"))
+    _conn.executescript(
+        "BEGIN; ALTER TABLE deals RENAME TO deals_old; " + _DEALS_SQL
+        + f"; INSERT INTO deals ({_cols}) SELECT {_cols} FROM deals_old; DROP TABLE deals_old; COMMIT;"
+    )
 if "buttons" not in {r["name"] for r in _conn.execute("PRAGMA table_info(chat_filters)")}:
     _conn.execute("ALTER TABLE chat_filters ADD COLUMN buttons TEXT")
 _conn.commit()
@@ -96,7 +104,9 @@ _conn.commit()
 
 def deal_for_form(chat_id: int, form_msg_id: int) -> Optional[sqlite3.Row]:
     return _conn.execute(
-        "SELECT * FROM deals WHERE chat_id = ? AND form_msg_id = ?", (chat_id, form_msg_id)
+        "SELECT * FROM deals WHERE chat_id = ? AND form_msg_id = ? AND status IN ('active', 'confirmed') "
+        "ORDER BY num DESC",
+        (chat_id, form_msg_id),
     ).fetchone()
 
 
@@ -139,7 +149,8 @@ def set_confirm_msg(deal_id: str, msg_id: int) -> None:
 
 def deal_for_message(chat_id: int, msg_id: int) -> Optional[sqlite3.Row]:
     return _conn.execute(
-        "SELECT * FROM deals WHERE chat_id = ? AND ? IN (card_msg_id, confirm_msg_id, form_msg_id)",
+        "SELECT * FROM deals WHERE chat_id = ? AND ? IN (card_msg_id, confirm_msg_id, form_msg_id) "
+        "ORDER BY num DESC",
         (chat_id, msg_id),
     ).fetchone()
 

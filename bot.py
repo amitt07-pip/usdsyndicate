@@ -237,7 +237,7 @@ async def add_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     existing = db.deal_for_form(msg.chat_id, form_msg.message_id)
     if existing:
         await msg.reply_text(
-            f"This form is already added as <code>{existing['deal_id']}</code>.", parse_mode=ParseMode.HTML
+            f"This form already has an open deal <code>{existing['deal_id']}</code>. Close it first.", parse_mode=ParseMode.HTML
         )
         return
 
