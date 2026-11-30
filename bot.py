@@ -304,7 +304,8 @@ async def mydeals_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
         await msg.delete()
     except TelegramError as exc:
         log.info("Could not delete /mydeals message: %s", exc)
-    deals = db.active_deals_for_party(msg.chat_id, user.id)
+    groups = ESCROW_GROUP_IDS if msg.chat_id == CHAT_GROUP_ID else {msg.chat_id}
+    deals = db.active_deals_for_party(groups, user.id)
     if not deals:
         await context.bot.send_message(
             msg.chat_id, f"{E_MYDEALS} <b>You have no active deals right now.</b>",
@@ -892,9 +893,9 @@ def main() -> None:
     app.add_handler(ChatMemberHandler(chat_member_update, ChatMemberHandler.CHAT_MEMBER))
     app.add_handler(CommandHandler("add", add_cmd, filters=escrow_groups))
     app.add_handler(CommandHandler("close", close_cmd, filters=escrow_groups))
-    app.add_handler(CommandHandler("mydeals", mydeals_cmd, filters=escrow_groups))
+    app.add_handler(CommandHandler("mydeals", mydeals_cmd, filters=escrow_groups | filters.Chat(CHAT_GROUP_ID)))
     app.add_handler(CallbackQueryHandler(deal_callback, pattern=r"^deal:(release|refund):"))
-    app.add_handler(CommandHandler("stats", stats_cmd, filters=filters.Chat(CHAT_GROUP_ID)))
+    app.add_handler(CommandHandler("stats", stats_cmd, filters=filters.Chat(ALLOWED_GROUP_IDS) | filters.ChatType.PRIVATE))
     app.add_handler(CommandHandler("panel", panel_cmd, filters=filters.ChatType.PRIVATE))
     app.add_handler(CommandHandler("start", start_cmd, filters=filters.ChatType.PRIVATE))
     app.add_handler(CallbackQueryHandler(panel_callback, pattern=r"^panel:"))

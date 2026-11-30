@@ -1,6 +1,6 @@
 import sqlite3
 import time
-from typing import Optional
+from typing import Iterable, Optional
 
 from config import DB_PATH, DEAL_ID_PREFIX, DEAL_ID_START
 
@@ -275,9 +275,10 @@ def delete_all_filters(chat_id: int) -> int:
     return cur.rowcount
 
 
-def active_deals_for_party(chat_id: int, user_id: int) -> list[sqlite3.Row]:
+def active_deals_for_party(chat_ids: Iterable[int], user_id: int) -> list[sqlite3.Row]:
+    chat_ids = list(chat_ids)
     return _conn.execute(
-        "SELECT * FROM deals WHERE chat_id = ? AND status IN ('active', 'confirmed')"
-        " AND ? IN (seller_id, buyer_id) ORDER BY num",
-        (chat_id, user_id),
+        f"SELECT * FROM deals WHERE chat_id IN ({','.join('?' * len(chat_ids))})"
+        " AND status IN ('active', 'confirmed') AND ? IN (seller_id, buyer_id) ORDER BY num",
+        (*chat_ids, user_id),
     ).fetchall()
