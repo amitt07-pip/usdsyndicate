@@ -20,9 +20,10 @@ import userbot
 from config import ADMIN_IDS, DEAL_ID_PREFIX, ALLOWED_GROUP_IDS, BIO_TAG, CHAT_GROUP_ID, BOT_TOKEN, ESCROW_GROUP_IDS, JOIN_LOG_CHAT_ID, GROUP_FEE_RULES
 from form import fmt_amount, parse_form, parse_number, parse_stats
 
-logging.basicConfig(format="%(asctime)s %(name)s %(levelname)s %(message)s", level=logging.INFO)
-logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.basicConfig(format="%(asctime)s %(name)s %(levelname)s %(message)s", level=logging.WARNING)
 log = logging.getLogger("usdtsyndicate")
+log.setLevel(logging.INFO)
+logging.getLogger("userbot").setLevel(logging.INFO)
 
 
 def emoji(emoji_id: str, fallback: str) -> str:
@@ -66,7 +67,7 @@ async def only_allowed_groups(update: Update, context: ContextTypes.DEFAULT_TYPE
     query = update.callback_query
     kick_in_log = bool(chat and chat.id == JOIN_LOG_CHAT_ID and query and (query.data or "").startswith("kick:"))
     ignored = bool(chat and chat.type != "private" and chat.id not in ALLOWED_GROUP_IDS and not kick_in_log)
-    log.info(
+    log.debug(
         "Update chat=%s user=%s text=%r%s",
         chat.id if chat else None, user.id if user else None,
         ((msg.text or msg.caption or "")[:40] if msg else (update.callback_query.data if update.callback_query else "")),
@@ -149,10 +150,10 @@ async def deal_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
     try:
         await query.edit_message_reply_markup(reply_markup=None)
     except TelegramError as exc:
-        log.info("Could not remove buttons for %s: %s", deal_id, exc)
+        log.debug("Could not remove buttons for %s: %s", deal_id, exc)
     sent = await query.message.reply_text(render_confirmed(deal, action), parse_mode=ParseMode.HTML)
     db.set_confirm_msg(deal_id, sent.message_id)
-    log.info("Deal %s %s by %s", deal_id, action, query.from_user.id)
+    log.debug("Deal %s %s by %s", deal_id, action, query.from_user.id)
 
 
 def render_completed(deal) -> str:
@@ -193,12 +194,12 @@ async def close_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     try:
         await msg.delete()
     except TelegramError as exc:
-        log.info("Could not delete /close message: %s", exc)
+        log.debug("Could not delete /close message: %s", exc)
     if deal["status"] == "active" and deal["card_msg_id"]:
         try:
             await context.bot.edit_message_reply_markup(msg.chat_id, deal["card_msg_id"], reply_markup=None)
         except TelegramError as exc:
-            log.info("Could not remove buttons for %s: %s", deal["deal_id"], exc)
+            log.debug("Could not remove buttons for %s: %s", deal["deal_id"], exc)
     if target:
         await target.reply_text(render_completed(deal), parse_mode=ParseMode.HTML)
     else:
@@ -208,7 +209,7 @@ async def close_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
                 deal["confirm_msg_id"] or deal["card_msg_id"], allow_sending_without_reply=True
             ),
         )
-    log.info("Deal %s completed by %s", deal["deal_id"], user.id)
+    log.debug("Deal %s completed by %s", deal["deal_id"], user.id)
 
 
 async def add_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -282,7 +283,7 @@ async def add_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         reply_markup=deal_buttons(deal_id),
     )
     db.set_card_msg(deal_id, card.message_id)
-    log.info("Deal %s created by %s in chat %s", deal_id, user.id, msg.chat_id)
+    log.debug("Deal %s created by %s in chat %s", deal_id, user.id, msg.chat_id)
 
 
 E_MYDEALS = emoji("5877597667231534929", "📋")
@@ -303,7 +304,7 @@ async def mydeals_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     try:
         await msg.delete()
     except TelegramError as exc:
-        log.info("Could not delete /mydeals message: %s", exc)
+        log.debug("Could not delete /mydeals message: %s", exc)
     groups = ESCROW_GROUP_IDS if msg.chat_id == CHAT_GROUP_ID else {msg.chat_id}
     deals = db.active_deals_for_party(groups, user.id)
     if not deals:
@@ -452,7 +453,7 @@ async def clonestats_text(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     pending.pop((msg.chat_id, user.id), None)
     db.save_cloned_stats(target[0], values, user.id)
     await msg.reply_text(render_stats(*target), parse_mode=ParseMode.HTML)
-    log.info("Stats for %s cloned by %s", target[0], user.id)
+    log.debug("Stats for %s cloned by %s", target[0], user.id)
 
 
 async def address_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -484,7 +485,7 @@ async def occurrences_callback(update: Update, context: ContextTypes.DEFAULT_TYP
     try:
         await query.edit_message_reply_markup(reply_markup=None)
     except TelegramError as exc:
-        log.info("Could not remove occurrences button: %s", exc)
+        log.debug("Could not remove occurrences button: %s", exc)
 
 
 def _is_present(member) -> bool:
@@ -525,6 +526,7 @@ async def chat_member_update(update: Update, context: ContextTypes.DEFAULT_TYPE)
             log.warning("Join notice for %s failed: %s", user.id, exc)
             return
         db.save_join_notice(user.id, JOIN_LOG_CHAT_ID, sent.message_id, text)
+        log.info("Join notice posted: %s added by %s", user.id, actor.id)
         return
     notice = db.pop_join_notice(user.id)
     if not notice:
@@ -536,6 +538,8 @@ async def chat_member_update(update: Update, context: ContextTypes.DEFAULT_TYPE)
         )
     except TelegramError as exc:
         log.warning("Strike join notice for %s failed: %s", user.id, exc)
+        return
+    log.info("Join notice struck: %s left", user.id)
 
 
 async def kick_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -627,7 +631,7 @@ async def setupaddy_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         f"✅ Saved USDT {ADDY_NETWORKS[network]} address:\n<code>{html.escape(address)}</code>",
         parse_mode=ParseMode.HTML,
     )
-    log.info("Escrower %s saved %s address", user.id, network)
+    log.debug("Escrower %s saved %s address", user.id, network)
 
 
 async def verify_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
