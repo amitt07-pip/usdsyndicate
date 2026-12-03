@@ -1,0 +1,12 @@
+[Unit]
+Description=UsdtSyndicatee escrow bot
+After=network-online.target
+
+[Service]
+WorkingDirectory=/root/usdsyndicate
+ExecStart=/usr/bin/python3 /root/usdsyndicate/bot.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

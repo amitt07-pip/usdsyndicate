@@ -20,9 +20,10 @@ import userbot
 from config import ADMIN_IDS, DEAL_ID_PREFIX, ALLOWED_GROUP_IDS, BIO_TAG, CHAT_GROUP_ID, BOT_TOKEN, ESCROW_GROUP_IDS, JOIN_LOG_CHAT_ID, GROUP_FEE_RULES
 from form import fmt_amount, parse_form, parse_number, parse_stats
 
-logging.basicConfig(format="%(asctime)s %(name)s %(levelname)s %(message)s", level=logging.INFO)
-logging.getLogger("httpx").setLevel(logging.WARNING)
-log = logging.getLogger("exanic")
+logging.basicConfig(format="%(asctime)s %(name)s %(levelname)s %(message)s", level=logging.WARNING)
+log = logging.getLogger("usdtsyndicate")
+log.setLevel(logging.INFO)
+logging.getLogger("userbot").setLevel(logging.INFO)
 
 
 def emoji(emoji_id: str, fallback: str) -> str:
@@ -33,9 +34,9 @@ E_TITLE = emoji("5850633746583129853", "🛡")
 E_ID = emoji("5257965174979042426", "🆔")
 E_ESCROWER = emoji("5920052658743283381", "👤")
 E_PARTY = emoji("5936130851635990622", "👤")
-E_AMOUNT = emoji("5992430854909989581", "💵")
+E_AMOUNT = emoji("5985598781712767394", "💵")
 E_FEES = emoji("5913702317667913862", "💰")
-E_RELEASE = emoji("5985596818912712352", "📤")
+E_RELEASE = emoji("6179428482527793899", "📤")
 E_CUT = emoji("6007895992760799065", "✂️")
 E_CONFIRMED = emoji("5942678061127306511", "✅")
 E_CONFIRM_ESCROWER = emoji("5771695636411847302", "👤")
@@ -66,7 +67,7 @@ async def only_allowed_groups(update: Update, context: ContextTypes.DEFAULT_TYPE
     query = update.callback_query
     kick_in_log = bool(chat and chat.id == JOIN_LOG_CHAT_ID and query and (query.data or "").startswith("kick:"))
     ignored = bool(chat and chat.type != "private" and chat.id not in ALLOWED_GROUP_IDS and not kick_in_log)
-    log.info(
+    log.debug(
         "Update chat=%s user=%s text=%r%s",
         chat.id if chat else None, user.id if user else None,
         ((msg.text or msg.caption or "")[:40] if msg else (update.callback_query.data if update.callback_query else "")),
@@ -86,12 +87,12 @@ def has_bio_tag(bio: str) -> bool:
 
 def deal_fee(chat_id: int, amount: Decimal, seller: userbot.UserInfo, buyer: userbot.UserInfo) -> Decimal:
     rule = GROUP_FEE_RULES[chat_id]
-    if not (has_bio_tag(seller.bio) and has_bio_tag(buyer.bio)):
-        fee = amount * rule["pct_no_tag"]
+    if has_bio_tag(seller.bio) and has_bio_tag(buyer.bio):
+        fee = Decimal("0")
     elif amount <= rule["cap"]:
         fee = rule["per_person"] * 2
     else:
-        fee = amount * rule["pct_per_person"] * 2
+        fee = rule["over_cap_total"]
     return fee.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
@@ -100,7 +101,7 @@ def render_deal_card(
     seller: userbot.UserInfo, buyer: userbot.UserInfo, amount: Decimal, fee: Decimal, form_amount: Decimal,
 ) -> str:
     text = (
-        f"{E_TITLE} <b>Escrow Deal [strawHats]</b>\n\n"
+        f"{E_TITLE} <b>Escrow Deal [UsdtSyndicatee]</b>\n\n"
         f"{E_ID} <b>Deal ID</b> - <code>{deal_id}</code>\n"
         f"{E_ESCROWER} <b>Escrower</b> - {profile_link(escrower_id, escrower_name)}\n"
         f"{E_PARTY} <b>Seller</b> - {profile_link(seller.id, seller.first_name)} [<code>{seller.id}</code>]\n"
@@ -149,14 +150,14 @@ async def deal_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
     try:
         await query.edit_message_reply_markup(reply_markup=None)
     except TelegramError as exc:
-        log.info("Could not remove buttons for %s: %s", deal_id, exc)
+        log.debug("Could not remove buttons for %s: %s", deal_id, exc)
     sent = await query.message.reply_text(render_confirmed(deal, action), parse_mode=ParseMode.HTML)
     db.set_confirm_msg(deal_id, sent.message_id)
-    log.info("Deal %s %s by %s", deal_id, action, query.from_user.id)
+    log.debug("Deal %s %s by %s", deal_id, action, query.from_user.id)
 
 
 def render_completed(deal) -> str:
-    vouch = f"Vouch @Exanic for ${fmt_amount(Decimal(deal['amount']))} deal, safely escrowed."
+    vouch = f"Vouch @UsdtSyndicatee for ${fmt_amount(Decimal(deal['amount']))} deal, safely escrowed."
     return (
         f"{E_CLOSED} <b>Deal</b> <code>{deal['deal_id']}</code> <b>has been closed!</b>\n"
         f"~ {profile_link(deal['buyer_id'], deal['buyer_name'])} and "
@@ -193,12 +194,12 @@ async def close_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     try:
         await msg.delete()
     except TelegramError as exc:
-        log.info("Could not delete /close message: %s", exc)
+        log.debug("Could not delete /close message: %s", exc)
     if deal["status"] == "active" and deal["card_msg_id"]:
         try:
             await context.bot.edit_message_reply_markup(msg.chat_id, deal["card_msg_id"], reply_markup=None)
         except TelegramError as exc:
-            log.info("Could not remove buttons for %s: %s", deal["deal_id"], exc)
+            log.debug("Could not remove buttons for %s: %s", deal["deal_id"], exc)
     if target:
         await target.reply_text(render_completed(deal), parse_mode=ParseMode.HTML)
     else:
@@ -208,7 +209,7 @@ async def close_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
                 deal["confirm_msg_id"] or deal["card_msg_id"], allow_sending_without_reply=True
             ),
         )
-    log.info("Deal %s completed by %s", deal["deal_id"], user.id)
+    log.debug("Deal %s completed by %s", deal["deal_id"], user.id)
 
 
 async def add_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -237,7 +238,7 @@ async def add_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     existing = db.deal_for_form(msg.chat_id, form_msg.message_id)
     if existing:
         await msg.reply_text(
-            f"This form is already added as <code>{existing['deal_id']}</code>.", parse_mode=ParseMode.HTML
+            f"This form already has an open deal <code>{existing['deal_id']}</code>. Close it first.", parse_mode=ParseMode.HTML
         )
         return
 
@@ -282,7 +283,7 @@ async def add_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         reply_markup=deal_buttons(deal_id),
     )
     db.set_card_msg(deal_id, card.message_id)
-    log.info("Deal %s created by %s in chat %s", deal_id, user.id, msg.chat_id)
+    log.debug("Deal %s created by %s in chat %s", deal_id, user.id, msg.chat_id)
 
 
 E_MYDEALS = emoji("5877597667231534929", "📋")
@@ -303,7 +304,7 @@ async def mydeals_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     try:
         await msg.delete()
     except TelegramError as exc:
-        log.info("Could not delete /mydeals message: %s", exc)
+        log.debug("Could not delete /mydeals message: %s", exc)
     groups = ESCROW_GROUP_IDS if msg.chat_id == CHAT_GROUP_ID else {msg.chat_id}
     deals = db.active_deals_for_party(groups, user.id)
     if not deals:
@@ -452,7 +453,7 @@ async def clonestats_text(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     pending.pop((msg.chat_id, user.id), None)
     db.save_cloned_stats(target[0], values, user.id)
     await msg.reply_text(render_stats(*target), parse_mode=ParseMode.HTML)
-    log.info("Stats for %s cloned by %s", target[0], user.id)
+    log.debug("Stats for %s cloned by %s", target[0], user.id)
 
 
 async def address_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -484,7 +485,7 @@ async def occurrences_callback(update: Update, context: ContextTypes.DEFAULT_TYP
     try:
         await query.edit_message_reply_markup(reply_markup=None)
     except TelegramError as exc:
-        log.info("Could not remove occurrences button: %s", exc)
+        log.debug("Could not remove occurrences button: %s", exc)
 
 
 def _is_present(member) -> bool:
@@ -512,7 +513,7 @@ async def chat_member_update(update: Update, context: ContextTypes.DEFAULT_TYPE)
     if now:
         text = (
             f"~ {user_tag(user)} (<code>{user.id}</code>) has been added by "
-            f"{user_tag(actor)} (<code>{actor.id}</code>) in the <b>strawHats</b> Group ‼️"
+            f"{user_tag(actor)} (<code>{actor.id}</code>) in the <b>UsdtSyndicatee</b> Group ‼️"
         )
         try:
             sent = await context.bot.send_message(
@@ -525,6 +526,7 @@ async def chat_member_update(update: Update, context: ContextTypes.DEFAULT_TYPE)
             log.warning("Join notice for %s failed: %s", user.id, exc)
             return
         db.save_join_notice(user.id, JOIN_LOG_CHAT_ID, sent.message_id, text)
+        log.info("Join notice posted: %s added by %s", user.id, actor.id)
         return
     notice = db.pop_join_notice(user.id)
     if not notice:
@@ -536,6 +538,8 @@ async def chat_member_update(update: Update, context: ContextTypes.DEFAULT_TYPE)
         )
     except TelegramError as exc:
         log.warning("Strike join notice for %s failed: %s", user.id, exc)
+        return
+    log.info("Join notice struck: %s left", user.id)
 
 
 async def kick_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -627,7 +631,7 @@ async def setupaddy_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         f"✅ Saved USDT {ADDY_NETWORKS[network]} address:\n<code>{html.escape(address)}</code>",
         parse_mode=ParseMode.HTML,
     )
-    log.info("Escrower %s saved %s address", user.id, network)
+    log.debug("Escrower %s saved %s address", user.id, network)
 
 
 async def verify_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -847,7 +851,7 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await panel_cmd(update, context)
         return
     await update.effective_message.reply_text(
-        "👋 <b>Welcome to strawHats Escrow</b>\n\nUse /panel to open your escrow dashboard.",
+        "👋 <b>Welcome to UsdtSyndicatee Escrow</b>\n\nUse /panel to open your escrow dashboard.",
         parse_mode=ParseMode.HTML,
     )
 

@@ -56,7 +56,7 @@ async def lookup(username: str) -> Optional[UserInfo]:
             return None
         full = await _client(GetFullUserRequest(entity))
     except Exception as exc:
-        log.info("Userbot could not resolve @%s: %s", username, exc)
+        log.debug("Userbot could not resolve @%s: %s", username, exc)
         return None
     return UserInfo(
         id=entity.id,
